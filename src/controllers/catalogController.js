@@ -54,6 +54,8 @@ async function listPublicFormations(req, res) {
         f.image_url,
         f.sort_order,
         f.status,
+        f.promo_price,
+        f.is_featured,
         COALESCE(sess.remaining_total, 0) AS remaining
       FROM formations f
       LEFT JOIN (
@@ -105,6 +107,8 @@ async function listAdminFormations(req, res) {
         image_url,
         status,
         sort_order,
+        promo_price,
+        is_featured,
         created_at,
         updated_at
       FROM formations
@@ -130,6 +134,8 @@ async function createAdminFormation(req, res) {
   const image_url = str(b.image_url) || null;
   const status = cleanStatus(b.status, "draft");
   const sort_order = int(b.sort_order, 0);
+  const promo_price = (b.promo_price != null && b.promo_price !== "") ? num(b.promo_price, 0) : null;
+  const is_featured = b.is_featured ? 1 : 0;
 
   if (!code) return res.status(400).json({ message: "code requis" });
   if (!title) return res.status(400).json({ message: "titre requis" });
@@ -139,9 +145,9 @@ async function createAdminFormation(req, res) {
   try {
     const [r] = await db.query(
       `INSERT INTO formations
-       (code, title, description, price_eur, days_count, duration_label, category, kit_included, image_url, status, sort_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [code, title, description, price_eur, days_count, duration_label, category, kit_included, image_url, status, sort_order]
+       (code, title, description, price_eur, days_count, duration_label, category, kit_included, image_url, status, sort_order, promo_price, is_featured)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [code, title, description, price_eur, days_count, duration_label, category, kit_included, image_url, status, sort_order, promo_price, is_featured]
     );
     return res.status(201).json({ ok: true, id: r.insertId });
   } catch (e) {
@@ -187,6 +193,8 @@ async function updateAdminFormation(req, res) {
   if (b.image_url !== undefined) add("image_url", str(b.image_url) || null);
   if (b.status !== undefined) add("status", cleanStatus(b.status));
   if (b.sort_order !== undefined) add("sort_order", int(b.sort_order, 0));
+  if (b.promo_price !== undefined) add("promo_price", (b.promo_price != null && b.promo_price !== "") ? num(b.promo_price, 0) : null);
+  if (b.is_featured !== undefined) add("is_featured", b.is_featured ? 1 : 0);
 
   if (!fields.length) return res.status(400).json({ message: "Aucun champ à modifier" });
   params.push(id);

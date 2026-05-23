@@ -53,6 +53,8 @@ async function listPublicFormations(req, res) {
         fs.slot_policy,
         fs.capacity,
         fs.note,
+        fs.promo_price,
+        fs.is_featured,
         MIN(fs.start_date) AS start_date,
         SUM(GREATEST(fs.capacity - COALESCE(r.reserved,0) - COALESCE(h.holds,0), 0)) AS remaining
 
@@ -116,6 +118,8 @@ async function listPublicSessions(req, res) {
         fs.slot_policy,
         fs.status,
         fs.note,
+        fs.promo_price,
+        fs.is_featured,
         fs.capacity,
         COALESCE(r.reserved, 0) AS reserved,
         COALESCE(h.holds, 0) AS holds,
@@ -164,7 +168,7 @@ async function getPublicSessionById(req, res) {
   try {
     const [[session]] = await db.query(
       `SELECT id, formation_code, formation_label, price_eur, days_count,
-              start_date, slot_policy, status, note, capacity
+              start_date, slot_policy, status, note, capacity, promo_price, is_featured
        FROM formation_sessions
        WHERE id=? AND status='published'`,
       [id]
@@ -212,6 +216,8 @@ async function listAdminSessions(req, res) {
       `
       SELECT
         fs.*,
+        fs.promo_price,
+        fs.is_featured,
         COALESCE(r.reserved, 0) AS reserved,
         COALESCE(h.holds, 0) AS holds,
         GREATEST(fs.capacity - COALESCE(r.reserved,0) - COALESCE(h.holds,0), 0) AS remaining
@@ -252,6 +258,8 @@ async function createAdminSession(req, res) {
   const status      = (b.status || "draft").trim();
   const note        = b.note ?? null;
   const capacity    = Number(b.capacity ?? 1);
+  const promo_price = (b.promo_price != null && b.promo_price !== "") ? Number(b.promo_price) : null;
+  const is_featured = b.is_featured ? 1 : 0;
 
   if (!formation_code)  return res.status(400).json({ message: "formation_code requis" });
   if (!formation_label) return res.status(400).json({ message: "formation_label requis" });
@@ -268,9 +276,9 @@ async function createAdminSession(req, res) {
 
     const [r] = await conn.query(
       `INSERT INTO formation_sessions
-       (formation_code, formation_label, price_eur, days_count, start_date, slot_policy, status, note, capacity)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [formation_code, formation_label, price_eur, days_count, start_date, slot_policy, status, note, capacity]
+       (formation_code, formation_label, price_eur, days_count, start_date, slot_policy, status, note, capacity, promo_price, is_featured)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [formation_code, formation_label, price_eur, days_count, start_date, slot_policy, status, note, capacity, promo_price, is_featured]
     );
 
     await regenerateSessionDates(conn, r.insertId, start_date, days_count);
@@ -324,6 +332,8 @@ async function updateAdminSession(req, res) {
     addField("capacity", v);
   }
   if (b.note !== undefined) addField("note", b.note);
+  if (b.promo_price !== undefined) addField("promo_price", (b.promo_price != null && b.promo_price !== "") ? Number(b.promo_price) : null);
+  if (b.is_featured !== undefined) addField("is_featured", b.is_featured ? 1 : 0);
 
   if (!fields.length) return res.status(400).json({ message: "Aucun champ à modifier" });
 
@@ -382,4 +392,4 @@ module.exports = {
   createAdminSession,
   updateAdminSession,
   deleteAdminSession,
-}; 
+};

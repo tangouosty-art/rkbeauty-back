@@ -55,10 +55,10 @@ router.get("/schedule", requireAdmin, async (req, res) => {
         overrideMap[key] = { open: !!r.open, quota: r.quota != null ? Number(r.quota) : 3 };
       }
       const morning = SERVICE_HOURS.filter(h => parseInt(h) < 14).map(h => ({
-        time: h, open: overrideMap[h] ? overrideMap[h].open : true, quota: overrideMap[h] ? overrideMap[h].quota : 3,
+        time: h, open: overrideMap[h] ? overrideMap[h].open : false, quota: overrideMap[h] ? overrideMap[h].quota : 3,
       }));
       const afternoon = SERVICE_HOURS.filter(h => parseInt(h) >= 14).map(h => ({
-        time: h, open: overrideMap[h] ? overrideMap[h].open : true, quota: overrideMap[h] ? overrideMap[h].quota : 3,
+        time: h, open: overrideMap[h] ? overrideMap[h].open : false, quota: overrideMap[h] ? overrideMap[h].quota : 3,
       }));
       return res.json({ date, type, mode: "hourly", slots: { morning, afternoon } });
     }

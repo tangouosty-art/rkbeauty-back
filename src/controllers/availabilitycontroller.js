@@ -91,7 +91,7 @@ async function getAvailability(req, res) {
       function buildHourSlots(hours, slotName) {
         return hours.map(h => {
           const ov = overrideMap[h] || overrideMap[slotName] || null;
-          const open  = ov ? ov.open : true;
+          const open  = ov ? ov.open : false;
           const q     = ov && ov.quota != null ? ov.quota : quota;
           const reserved = paidMap[h] || 0;
           const holds    = holdMap[h] || 0;
