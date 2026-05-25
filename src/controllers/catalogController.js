@@ -54,14 +54,16 @@ async function listPublicFormations(req, res) {
         f.image_url,
         f.sort_order,
         f.status,
-        f.promo_price,
-        f.is_featured,
+        COALESCE(sess.promo_price, f.promo_price)   AS promo_price,
+        GREATEST(f.is_featured, COALESCE(sess.is_featured, 0)) AS is_featured,
         COALESCE(sess.remaining_total, 0) AS remaining
       FROM formations f
       LEFT JOIN (
         SELECT
           fs.formation_code,
-          SUM(GREATEST(fs.capacity - COALESCE(r.reserved,0) - COALESCE(h.holds,0), 0)) AS remaining_total
+          SUM(GREATEST(fs.capacity - COALESCE(r.reserved,0) - COALESCE(h.holds,0), 0)) AS remaining_total,
+          MAX(fs.is_featured)  AS is_featured,
+          MIN(fs.promo_price)  AS promo_price
         FROM formation_sessions fs
         LEFT JOIN (
           SELECT formation_session_id, COUNT(*) AS reserved
